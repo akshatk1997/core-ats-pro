@@ -258,6 +258,25 @@ function HomeContent() {
     updateActiveResumeContent(updatedContent, activeJob);
   };
 
+  // Helper: Append AI-generated bullet to experience role
+  const handleAddBullet = (expId: string, newBullet: string) => {
+    const updatedWorkExp = activeResume.content.workExperience.map((exp) =>
+      exp.id === expId ? { ...exp, bullets: [...(exp.bullets || []), newBullet] } : exp
+    );
+    updateActiveResumeContent(
+      { ...activeResume.content, workExperience: updatedWorkExp },
+      activeJob
+    );
+  };
+
+  // Helper: Update professional summary from AI Summary Generator
+  const handleUpdateSummary = (newSummary: string) => {
+    updateActiveResumeContent(
+      { ...activeResume.content, summary: newSummary },
+      activeJob
+    );
+  };
+
   // Helper: Upload new resume
   const handleUploadComplete = (newContent: StructuredResume, fileName: string) => {
     const { breakdown, issues } = calculateATSScore(newContent, activeJob);
@@ -407,6 +426,7 @@ function HomeContent() {
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           user={user}
+          liveAtsScore={activeResume.atsScore}
         />
       </div>
 
@@ -446,6 +466,7 @@ function HomeContent() {
               onImproveIssue={(iss) => setActiveTab('improver')}
               onReAnalyze={() => updateActiveResumeContent(activeResume.content, activeJob)}
               onOpenUpload={() => setIsFileUploaderOpen(true)}
+              onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}
 
@@ -482,7 +503,10 @@ function HomeContent() {
           {activeTab === 'improver' && (
             <AIResumeImproverScreen
               activeResume={activeResume}
+              targetJob={activeJob}
               onUpdateBullet={handleUpdateBullet}
+              onAddBullet={handleAddBullet}
+              onUpdateSummary={handleUpdateSummary}
             />
           )}
 

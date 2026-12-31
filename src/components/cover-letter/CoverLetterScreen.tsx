@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Sparkles, Copy, Download, RefreshCw, Check, Plus, Kanban } from 'lucide-react';
 import { CoverLetter, ResumeVersion, JobDescription, ApplicationTrackerItem } from '@/types';
 import { sampleCoverLetter } from '@/lib/mockData';
+import { generateResignationLetter, ResignationLetterInput } from '@/lib/reziAIWriter';
 import { Badge } from '../ui/Badge';
 
 interface CoverLetterScreenProps {
@@ -19,12 +20,25 @@ export const CoverLetterScreen: React.FC<CoverLetterScreenProps> = ({
   onSaveToTracker,
   onNavigateToTracker,
 }) => {
+  const [letterMode, setLetterMode] = useState<'cover' | 'resignation'>('cover');
   const [selectedJobId, setSelectedJobId] = useState<string>(activeJob?.id || jobDescriptions[0]?.id || '');
   const [tone, setTone] = useState<'Professional' | 'Confident' | 'Modern' | 'Technical'>('Confident');
   const [coverLetter, setCoverLetter] = useState<CoverLetter>(sampleCoverLetter);
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [savedToTrackerNotice, setSavedToTrackerNotice] = useState(false);
+
+  // Resignation letter state (Rezi AI Resignation Letter parity)
+  const [resignationForm, setResignationForm] = useState<ResignationLetterInput>({
+    candidateName: activeResume?.content?.contactInfo?.fullName || '',
+    currentRole: activeResume?.content?.workExperience?.[0]?.role || '',
+    companyName: activeResume?.content?.workExperience?.[0]?.company || '',
+    managerName: '',
+    lastWorkingDay: '',
+    reason: 'career_growth',
+    tone: 'grateful',
+  });
+  const [resignationOutput, setResignationOutput] = useState<string>('');
 
   const selectedJob = jobDescriptions.find((j) => j.id === selectedJobId) || activeJob || jobDescriptions[0];
 
@@ -129,14 +143,182 @@ ${fullName}`;
           <div className="flex items-center space-x-2.5">
             <Mail className="w-5 h-5 text-brand-600" />
             <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              AI Tailored Cover Letter Generator
+              {letterMode === 'cover' ? 'AI Tailored Cover Letter Generator' : 'AI Professional Resignation Letter Generator'}
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Generate high-converting, company-specific cover letters using your uploaded resume context.
+            {letterMode === 'cover'
+              ? 'Generate high-converting, company-specific cover letters using your uploaded resume context.'
+              : 'Draft a respectful, polished resignation letter with custom notice period, reason & tone — Rezi-style.'}
           </p>
         </div>
+
+        <div className="flex items-center space-x-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-fit">
+          <button
+            onClick={() => setLetterMode('cover')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              letterMode === 'cover'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            Cover Letter
+          </button>
+          <button
+            onClick={() => setLetterMode('resignation')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              letterMode === 'resignation'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            Resignation Letter
+          </button>
+        </div>
       </div>
+
+      {letterMode === 'resignation' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setResignationOutput(generateResignationLetter(resignationForm));
+            }}
+            className="lg:col-span-5 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs"
+          >
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Resignation Details</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Your Name</label>
+                <input
+                  type="text"
+                  value={resignationForm.candidateName}
+                  onChange={(e) => setResignationForm({ ...resignationForm, candidateName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Manager Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Sarah Jenkins"
+                  value={resignationForm.managerName}
+                  onChange={(e) => setResignationForm({ ...resignationForm, managerName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Current Role</label>
+                <input
+                  type="text"
+                  value={resignationForm.currentRole}
+                  onChange={(e) => setResignationForm({ ...resignationForm, currentRole: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Company</label>
+                <input
+                  type="text"
+                  value={resignationForm.companyName}
+                  onChange={(e) => setResignationForm({ ...resignationForm, companyName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Last Working Day</label>
+              <input
+                type="date"
+                value={resignationForm.lastWorkingDay}
+                onChange={(e) => setResignationForm({ ...resignationForm, lastWorkingDay: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Reason</label>
+                <select
+                  value={resignationForm.reason}
+                  onChange={(e) => setResignationForm({ ...resignationForm, reason: e.target.value as ResignationLetterInput['reason'] })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                >
+                  <option value="career_growth">Career Growth</option>
+                  <option value="new_opportunity">New Opportunity</option>
+                  <option value="relocation">Relocation</option>
+                  <option value="education">Further Education</option>
+                  <option value="personal">Personal Reasons</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Tone</label>
+                <select
+                  value={resignationForm.tone}
+                  onChange={(e) => setResignationForm({ ...resignationForm, tone: e.target.value as ResignationLetterInput['tone'] })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                >
+                  <option value="grateful">Grateful & Warm</option>
+                  <option value="formal">Formal</option>
+                  <option value="brief">Brief & Direct</option>
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-sm flex items-center justify-center space-x-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Generate Resignation Letter</span>
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <Badge variant="brand">Draft Preview</Badge>
+              {resignationOutput && (
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(resignationOutput);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    title="Copy Letter"
+                  >
+                    {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const blob = new Blob([resignationOutput], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `Resignation_Letter_${(resignationForm.companyName || 'Company').replace(/\s+/g, '_')}.txt`;
+                      a.click();
+                    }}
+                    className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    title="Download TXT"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-xl border border-slate-100 dark:border-slate-800 min-h-[300px]">
+              {resignationOutput || 'Fill in the resignation details on the left and click "Generate Resignation Letter" to draft your letter.'}
+            </div>
+          </div>
+        </div>
+      ) : (
+      <>
 
       {savedToTrackerNotice && (
         <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between animate-fade-in">
@@ -266,6 +448,8 @@ ${fullName}`;
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

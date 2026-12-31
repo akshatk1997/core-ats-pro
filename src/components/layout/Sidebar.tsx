@@ -45,6 +45,7 @@ interface SidebarProps {
   collapsed: boolean;
   setCollapsed: (collapsed: boolean) => void;
   user: UserProfile;
+  liveAtsScore?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -53,10 +54,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   setCollapsed,
   user,
+  liveAtsScore,
 }) => {
   const mainNavItems = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'analyzer' as const, label: 'Resume Analyzer', icon: FileCheck2, badge: 'ATS 87' },
+    { id: 'analyzer' as const, label: 'Resume Analyzer', icon: FileCheck2, badge: typeof liveAtsScore === 'number' ? `ATS ${liveAtsScore}` : 'LIVE' },
     { id: 'job-matcher' as const, label: 'Job Matcher', icon: Target },
     { id: 'my-resumes' as const, label: 'My Resumes', icon: Files },
     { id: 'builder' as const, label: 'Resume Builder', icon: FileCode },

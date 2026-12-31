@@ -23,10 +23,12 @@ import {
 } from 'lucide-react';
 import { ResumeVersion, ResumeIssue, JobDescription } from '@/types';
 import { calculateATSScore } from '@/lib/atsEngine';
+import { calculateReziScore } from '@/lib/reziScoreEngine';
 import { calculateKeywordFrequencies, KeywordFrequency } from '@/lib/jobMatcher';
 import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Modal } from '../ui/Modal';
+import { ReziAuditPanel } from './ReziAuditPanel';
 
 interface ResumeAnalysisScreenProps {
   activeResume: ResumeVersion;
@@ -34,6 +36,7 @@ interface ResumeAnalysisScreenProps {
   onImproveIssue: (issue: ResumeIssue) => void;
   onReAnalyze: () => void;
   onOpenUpload: () => void;
+  onNavigateTab?: (tab: 'analyzer' | 'builder' | 'improver' | 'job-matcher') => void;
 }
 
 export const ResumeAnalysisScreen: React.FC<ResumeAnalysisScreenProps> = ({
@@ -42,6 +45,7 @@ export const ResumeAnalysisScreen: React.FC<ResumeAnalysisScreenProps> = ({
   onImproveIssue,
   onReAnalyze,
   onOpenUpload,
+  onNavigateTab,
 }) => {
   const [selectedIssue, setSelectedIssue] = useState<ResumeIssue | null>(activeResume?.issues?.[0] || null);
   const [jobscanTab, setJobscanTab] = useState<'hard_skills' | 'soft_skills' | 'recruiter_tips' | 'job_title'>('hard_skills');
@@ -49,6 +53,7 @@ export const ResumeAnalysisScreen: React.FC<ResumeAnalysisScreenProps> = ({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
+  const [auditView, setAuditView] = useState<'rezi23' | 'classic6'>('rezi23');
 
   const resume = activeResume?.content || {
     contactInfo: { fullName: 'Candidate', email: '', phone: '', location: '' },
@@ -76,6 +81,7 @@ export const ResumeAnalysisScreen: React.FC<ResumeAnalysisScreenProps> = ({
 
   // Live real-time score calculation
   const { breakdown, issues, detailedCalculation } = calculateATSScore(resume, defaultJobDescription);
+  const reziScore = calculateReziScore(resume, defaultJobDescription);
   const frequencies = calculateKeywordFrequencies(resume, defaultJobDescription);
 
   const matchedHard = frequencies.filter(f => f.category === 'hard_skill' && f.status === 'matched');
@@ -298,26 +304,63 @@ export const ResumeAnalysisScreen: React.FC<ResumeAnalysisScreenProps> = ({
 
         {/* RIGHT PANEL: Live Diagnostic Hub (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Live ATS Score Breakdown</h3>
-              <button
-                onClick={() => setShowFormulaModal(true)}
-                className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline"
-              >
-                Exact Formula →
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <ProgressBar label="Formatting & Readability" value={breakdown.formattingReadability} max={25} color="brand" />
-              <ProgressBar label="Keyword Alignment" value={breakdown.keywordAlignment} max={25} color="success" />
-              <ProgressBar label="Job Requirement Alignment" value={breakdown.jobRequirementAlignment} max={20} color="brand" />
-              <ProgressBar label="Experience Relevance" value={breakdown.experienceRelevance} max={15} color="sky" />
-              <ProgressBar label="Structure & Completeness" value={breakdown.structureCompleteness} max={10} color="brand" />
-              <ProgressBar label="Content Quality & Metrics" value={breakdown.contentQuality} max={5} color="warning" />
-            </div>
+          {/* Mode Toggle: Rezi 23-Point vs Classic 6-Param */}
+          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-1">
+            <button
+              onClick={() => setAuditView('rezi23')}
+              className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                auditView === 'rezi23'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              Rezi 23-Point Audit ({reziScore.totalScore})
+            </button>
+            <button
+              onClick={() => setAuditView('classic6')}
+              className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                auditView === 'classic6'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              6-Param ATS Formula ({breakdown.overall})
+            </button>
           </div>
+
+          {auditView === 'rezi23' ? (
+            <ReziAuditPanel
+              result={reziScore}
+              onJumpToFix={(tab) => {
+                if (onNavigateTab) {
+                  onNavigateTab(tab);
+                } else if (tab === 'improver' && issues[0]) {
+                  onImproveIssue(issues[0]);
+                }
+              }}
+            />
+          ) : (
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Live ATS Score Breakdown</h3>
+                <button
+                  onClick={() => setShowFormulaModal(true)}
+                  className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline"
+                >
+                  Exact Formula →
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <ProgressBar label="Formatting & Readability" value={breakdown.formattingReadability} max={25} color="brand" />
+                <ProgressBar label="Keyword Alignment" value={breakdown.keywordAlignment} max={25} color="success" />
+                <ProgressBar label="Job Requirement Alignment" value={breakdown.jobRequirementAlignment} max={20} color="brand" />
+                <ProgressBar label="Experience Relevance" value={breakdown.experienceRelevance} max={15} color="sky" />
+                <ProgressBar label="Structure & Completeness" value={breakdown.structureCompleteness} max={10} color="brand" />
+                <ProgressBar label="Content Quality & Metrics" value={breakdown.contentQuality} max={5} color="warning" />
+              </div>
+            </div>
+          )}
 
           {/* AI Recommendation Inspector Card */}
           <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
