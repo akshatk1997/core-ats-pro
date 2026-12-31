@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Files, Plus, Check, ArrowRight, GitCompare, Trash2, Upload, FileUp, Sparkles, RefreshCw, Layers, FileText, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Files, Plus, Check, ArrowRight, GitCompare, Trash2, Upload, FileUp, Sparkles, RefreshCw, Layers, FileText, CheckCircle2, ShieldCheck, BookOpen } from 'lucide-react';
 import { ResumeVersion, StructuredResume } from '@/types';
 import { Badge } from '../ui/Badge';
 import { parseRawResumeText } from '@/lib/resumeParser';
+import { REZI_SAMPLE_LIBRARY, ResumeSampleTemplate } from '@/lib/reziSampleLibrary';
 
 interface ResumeVersionsScreenProps {
   versions: ResumeVersion[];
@@ -10,7 +11,7 @@ interface ResumeVersionsScreenProps {
   onSelectActiveVersion: (id: string) => void;
   onUploadVersion?: (content: StructuredResume, fileName: string) => void;
   onDeleteVersion?: (id: string) => void;
-  onCreateVersion?: (name: string, targetRole: string) => void;
+  onCreateVersion?: (name: string, targetRole: string, templateContent?: StructuredResume) => void;
 }
 
 export const ResumeVersionsScreen: React.FC<ResumeVersionsScreenProps> = ({
@@ -23,6 +24,7 @@ export const ResumeVersionsScreen: React.FC<ResumeVersionsScreenProps> = ({
 }) => {
   const [compareMode, setCompareMode] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   const [versionAId, setVersionAId] = useState<string>(versions[0]?.id || '');
   const [versionBId, setVersionBId] = useState<string>(versions[1]?.id || versions[0]?.id || '');
   const [dragActive, setDragActive] = useState(false);
@@ -82,6 +84,14 @@ export const ResumeVersionsScreen: React.FC<ResumeVersionsScreenProps> = ({
 
         <div className="flex flex-wrap items-center gap-3">
           <button
+            onClick={() => setShowLibrary(!showLibrary)}
+            className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 text-white dark:text-slate-900 text-xs font-extrabold transition-all shadow-md flex items-center space-x-1.5"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>{showLibrary ? 'Hide Sample Library' : 'Rezi Sample Library'}</span>
+          </button>
+
+          <button
             onClick={() => setShowUploadModal(!showUploadModal)}
             className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-sky-500 hover:from-brand-500 hover:to-sky-400 text-white text-xs font-extrabold transition-all shadow-md flex items-center space-x-1.5"
           >
@@ -104,6 +114,62 @@ export const ResumeVersionsScreen: React.FC<ResumeVersionsScreenProps> = ({
           )}
         </div>
       </div>
+
+      {/* Rezi-Style Sample Library Drawer */}
+      {showLibrary && (
+        <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-900 dark:border-slate-700 shadow-xl space-y-4 animate-fade-in">
+          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center space-x-2">
+                <Sparkles className="w-4 h-4 text-brand-600" />
+                <span>Rezi-Style Role Resume Sample Library</span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                High-scoring ATS-verified templates built with quantified bullets, zero pronouns & clean structure. Clone any example in 1 click.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowLibrary(false)}
+              className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {REZI_SAMPLE_LIBRARY.map((tpl: ResumeSampleTemplate) => (
+              <div
+                key={tpl.id}
+                className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="brand" size="sm">{tpl.level}</Badge>
+                    <span className="text-[10px] text-slate-400 font-semibold">{tpl.category}</span>
+                  </div>
+                  <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{tpl.role}</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {tpl.summaryHint}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    if (onCreateVersion) {
+                      onCreateVersion(`${tpl.role} (Sample)`, tpl.role, tpl.content);
+                      setShowLibrary(false);
+                    }
+                  }}
+                  className="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors flex items-center justify-center space-x-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Use This Example</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Upload File Panel Modal / Drawer */}
       {showUploadModal && (

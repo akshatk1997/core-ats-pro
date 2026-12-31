@@ -156,6 +156,18 @@ function HomeContent() {
     document.documentElement.classList.remove('dark');
   }, [darkMode]);
 
+  // Global Cmd/Ctrl+K shortcut to toggle Command Palette
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandMenuOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
   const rawActiveResume = (Array.isArray(resumeVersions) && resumeVersions.length > 0)
     ? (resumeVersions.find((v) => v?.id === activeResumeId) || resumeVersions[0] || defaultResumeVersion)
     : defaultResumeVersion;
@@ -336,6 +348,53 @@ function HomeContent() {
     saveApplications(updated);
   };
 
+  // Helper: Create a new resume version (blank or cloned from Rezi Sample Library)
+  const handleCreateVersion = (name: string, targetRole: string, templateContent?: StructuredResume) => {
+    const baseContent: StructuredResume = templateContent
+      ? JSON.parse(JSON.stringify(templateContent))
+      : {
+          contactInfo: {
+            fullName: user.name || 'Candidate Name',
+            email: user.email || '',
+            phone: '',
+            location: '',
+            linkedin: user.linkedInUrl || '',
+          },
+          summary: '',
+          workExperience: [],
+          education: [],
+          skills: [],
+          projects: [],
+          certifications: [],
+          achievements: [],
+          languages: [],
+          leadership: [],
+        };
+
+    const { breakdown, issues } = calculateATSScore(baseContent, activeJob);
+    const jobMatch = matchResumeToJob(baseContent, activeJob);
+    const newVer: ResumeVersion = {
+      id: `ver_${Date.now()}`,
+      name,
+      targetRole,
+      lastUpdated: 'Just now',
+      atsScore: breakdown.overall,
+      jobMatchScore: jobMatch.overallMatch,
+      isPrimary: false,
+      content: baseContent,
+      issues,
+      atsBreakdown: breakdown,
+      template: 'modern',
+    };
+
+    const updatedVersions = [newVer, ...resumeVersions];
+    setResumeVersions(updatedVersions);
+    saveResumeVersions(updatedVersions);
+    setActiveResumeId(newVer.id);
+    saveActiveResumeId(newVer.id);
+    setActiveTab('builder');
+  };
+
   // Helper: Delete resume version
   const handleDeleteVersion = (id: string) => {
     const updated = resumeVersions.filter((v) => v.id !== id);
@@ -489,13 +548,14 @@ function HomeContent() {
               onSelectActiveVersion={handleSelectActiveResume}
               onUploadVersion={handleUploadComplete}
               onDeleteVersion={handleDeleteVersion}
-              onCreateVersion={(name, role) => {}}
+              onCreateVersion={handleCreateVersion}
             />
           )}
 
           {activeTab === 'builder' && (
             <ResumeBuilderScreen
               activeResume={activeResume}
+              activeJob={activeJob}
               onUpdateResumeContent={(updated) => updateActiveResumeContent(updated, activeJob)}
             />
           )}

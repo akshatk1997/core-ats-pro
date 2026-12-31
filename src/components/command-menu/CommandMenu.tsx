@@ -16,12 +16,8 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        if (isOpen) onClose();
-        else {
-          // Open menu action
-        }
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -32,22 +28,27 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
 
   const commands = [
     { id: 'platform-guide', label: 'Platform Architecture & System Guide', icon: Compass, category: 'Documentation' },
-    { id: 'analyzer', label: 'Analyze Active Resume for ATS', icon: FileCheck2, category: 'Core Actions' },
+    { id: 'analyzer', label: 'Analyze Active Resume (Rezi 23-Point Audit)', icon: FileCheck2, category: 'Core Actions' },
     { id: 'job-matcher', label: 'Match Resume to Target Job Description', icon: Target, category: 'Core Actions' },
+    { id: 'my-resumes', label: 'My Resumes & Rezi Sample Library', icon: FileCode, category: 'Versions' },
     { id: 'mock-interview', label: 'Start Live AI Video/Voice Mock Interview Studio', icon: Video, category: 'AI Intelligence' },
-    { id: 'improver', label: 'Improve Experience Bullet Points with AI', icon: Sparkles, category: 'AI Intelligence' },
-    { id: 'builder', label: 'Open ATS Resume Builder & Export PDF', icon: FileCode, category: 'Tools' },
-    { id: 'cover-letter', label: 'Generate Tailored Cover Letter', icon: Mail, category: 'Tools' },
+    { id: 'improver', label: 'AI Writer Suite (Bullets & Summary Generator)', icon: Sparkles, category: 'AI Intelligence' },
+    { id: 'builder', label: 'Open ATS Resume Builder & Export PDF/LaTeX', icon: FileCode, category: 'Tools' },
+    { id: 'cover-letter', label: 'Generate Cover Letter or Resignation Letter', icon: Mail, category: 'Tools' },
     { id: 'tracker', label: 'View Application Kanban Board', icon: Kanban, category: 'Applications' },
     { id: 'settings', label: 'Open Platform Settings & Account', icon: Settings, category: 'System' },
   ];
 
   const filtered = commands.filter((c) =>
-    c.label.toLowerCase().includes(query.toLowerCase())
+    c.label.toLowerCase().includes(query.toLowerCase()) ||
+    c.category.toLowerCase().includes(query.toLowerCase())
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+    >
       <div
         className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden transform transition-all"
         onClick={(e) => e.stopPropagation()}

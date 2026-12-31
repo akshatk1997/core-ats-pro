@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FileCode,
   Printer,
@@ -22,6 +22,7 @@ import {
 import {
   StructuredResume,
   ResumeVersion,
+  JobDescription,
   WorkExperienceItem,
   EducationItem,
   SkillGroup,
@@ -33,14 +34,17 @@ import {
 import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import { generateLaTeXResume } from '@/lib/latexExporter';
+import { calculateReziScore } from '@/lib/reziScoreEngine';
 
 interface ResumeBuilderScreenProps {
   activeResume: ResumeVersion;
+  activeJob?: JobDescription;
   onUpdateResumeContent: (updatedContent: StructuredResume) => void;
 }
 
 export const ResumeBuilderScreen: React.FC<ResumeBuilderScreenProps> = ({
   activeResume,
+  activeJob,
   onUpdateResumeContent,
 }) => {
   const [resume, setResume] = useState<StructuredResume>(activeResume?.content || {
@@ -50,8 +54,19 @@ export const ResumeBuilderScreen: React.FC<ResumeBuilderScreenProps> = ({
     education: [],
     skills: [],
     projects: [],
-    certifications: []
+    certifications: [],
+    achievements: [],
+    languages: [],
+    leadership: []
   });
+
+  useEffect(() => {
+    if (activeResume?.content) {
+      setResume(activeResume.content);
+    }
+  }, [activeResume?.id, activeResume?.lastUpdated]);
+
+  const liveRezi = calculateReziScore(resume, activeJob);
   const [selectedTemplate, setSelectedTemplate] = useState<string>(activeResume.template || 'rezi_standard');
   const [reziFont, setReziFont] = useState<'font-rezi-roboto' | 'font-rezi-inter' | 'font-rezi-garamond' | 'font-rezi-georgia' | 'font-rezi-arial'>('font-rezi-roboto');
   const [fontSize, setFontSize] = useState<'text-[10px]' | 'text-[11px]' | 'text-[12px]'>('text-[11px]');
@@ -363,6 +378,33 @@ ${item.bullets.map(b => `  • ${b}`).join('\n')}
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Create, customize section headers, build custom sections, and download ATS-compliant PDF & TXT resumes.
           </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+            <Badge
+              variant={
+                liveRezi.totalScore >= 89
+                  ? 'success'
+                  : liveRezi.totalScore >= 75
+                  ? 'brand'
+                  : liveRezi.totalScore >= 55
+                  ? 'warning'
+                  : 'danger'
+              }
+            >
+              Live Rezi Score: {liveRezi.totalScore}/100 • {liveRezi.gradeLabel}
+            </Badge>
+            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              ✓ {liveRezi.passedCount} Passed
+            </span>
+            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+              ⚠ {liveRezi.warningCount} Warnings
+            </span>
+            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+              ✕ {liveRezi.failedCount} Critical
+            </span>
+            <span className="text-[11px] text-slate-400">
+              • {liveRezi.stats.totalWords} words
+            </span>
+          </div>
         </div>
 
         {/* Export Buttons */}
